@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <title>hello phaser!</title>
+        <script src="/phaser/v2/build/phaser.min.js"></script>
+        
+        <script>
+        var conn;
+        var onIncomingMessage = function(){};
+var wsConnect = function () {
+    
+
+    if (window["WebSocket"]) {
+        conn = new WebSocket("ws://127.0.0.1:8080");
+        conn.onclose = function (evt) {
+            console.log('closed');
+        };
+        conn.onmessage = function (evt) {
+            var json = JSON.parse(evt.data);
+            if (json) {
+                onIncomingMessage(json);
+            } else {
+                console.warn("Json parse error");
+            }
+        };
+    } else {
+        var item = document.createElement("div");
+        item.innerHTML = "<b>Your browser does not support WebSockets.</b>";
+        alert("WebSocket not found");
+    }
+};
+        </script>
+
+        <script src="/game.js"></script>
+
+    </head>
+    <body>
+    </body>
+</html>
