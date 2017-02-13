@@ -1,87 +1,4 @@
-
-EnemyTank = function (index, game, player, bullets) {
-
-    var x = game.world.randomX;
-    var y = game.world.randomY;
-
-    this.game = game;
-    this.health = 3;
-    this.player = player;
-    this.bullets = bullets;
-    this.fireRate = 1000;
-    this.nextFire = 0;
-    this.alive = true;
-
-    this.shadow = game.add.sprite(x, y, 'enemy', 'shadow');
-    this.shadow.width = this.shadow.height = 32;
-
-    this.tank = game.add.sprite(x, y, 'enemy', 'tank1');
-    this.turret = game.add.sprite(x, y, 'enemy', 'turret');
-    this.turret.width = this.turret.height = 32;
-
-    this.shadow.anchor.set(0.5);
-    this.tank.anchor.set(0.5);
-    this.turret.anchor.set(0.3, 0.5);
-
-    this.tank.name = index.toString();
-    game.physics.enable(this.tank, Phaser.Physics.ARCADE);
-    this.tank.body.immovable = false;
-    this.tank.body.collideWorldBounds = true;
-    this.tank.body.bounce.setTo(1, 1);
-    this.tank.width = this.tank.height = 32;
-
-    this.tank.angle = game.rnd.angle();
-
-    //game.physics.arcade.velocityFromRotation(this.tank.rotation, 100, this.tank.body.velocity);
-
-};
-
-EnemyTank.prototype.damage = function() {
-
-    this.health -= 1;
-
-    if (this.health <= 0)
-    {
-        this.alive = false;
-
-        this.shadow.kill();
-        this.tank.kill();
-        this.turret.kill();
-
-        return true;
-    }
-
-    return false;
-
-}
-
-EnemyTank.prototype.update = function() {
-
-    this.shadow.x = this.tank.x;
-    this.shadow.y = this.tank.y;
-    this.shadow.rotation = this.tank.rotation;
-
-    this.turret.x = this.tank.x;
-    this.turret.y = this.tank.y;
-    this.turret.rotation = this.game.physics.arcade.angleBetween(this.tank, this.player);
-
-    if (this.game.physics.arcade.distanceBetween(this.tank, this.player) < 300)
-    {
-        if (this.game.time.now > this.nextFire && this.bullets.countDead() > 0)
-        {
-            this.nextFire = this.game.time.now + this.fireRate;
-
-            var bullet = this.bullets.getFirstDead();
-
-            bullet.reset(this.turret.x, this.turret.y);
-
-            bullet.rotation = this.game.physics.arcade.moveToObject(bullet, this.player, 500);
-        }
-    }
-
-};
-
-var game = new Phaser.Game(832, 832, Phaser.AUTO, 'phaser-example', { preload: preload, create: create, update: update, render: render });
+var game = new Phaser.Game(416, 416, Phaser.AUTO, 'phaser-example', { preload: preload, create: create, update: update, render: render });
 
 function preload () {
 
@@ -94,7 +11,7 @@ function preload () {
 
     game.load.tilemap('desert', '/tanks/desert.json', null, Phaser.Tilemap.TILED_JSON);
     game.load.tilemap('mapdes', '/tanks/tilemap.json', null, Phaser.Tilemap.TILED_JSON);
-    game.load.image('tiles', '/tanks/tmw_desert_spacing.png');
+    game.load.image('tiles', '/tanks/tmw_desert_spacing_16.png');
 
     game.load.script('gray', 'phaser/v2/filters/Gray.js');
     
@@ -140,7 +57,7 @@ function create () {
     //map = game.add.tilemap('desert');
     map = game.add.tilemap('mapdes');
     //map.addTilesetImage('Desert', 'tiles');
-    map.addTilesetImage('tmw_desert_spacing', 'tiles');
+    map.addTilesetImage('tmw_desert_spacing_16', 'tiles');
     //layer = map.createLayer('Ground');
     layer = map.createLayer('main');
     layer.resizeWorld();
@@ -166,30 +83,7 @@ function create () {
     turret = game.add.sprite(0, 0, 'tank', 'turret');
     turret.anchor.setTo(0.3, 0.5);
 
-    //  The enemies bullet group
-    enemyBullets = game.add.group();
-    enemyBullets.enableBody = true;
-    enemyBullets.physicsBodyType = Phaser.Physics.ARCADE;
-    enemyBullets.createMultiple(100, 'bullet');
-    
-    enemyBullets.setAll('anchor.x', 0.5);
-    enemyBullets.setAll('anchor.y', 0.5);
-    enemyBullets.setAll('outOfBoundsKill', true);
-    enemyBullets.setAll('checkWorldBounds', true);
-    enemyBullets.setAll('scale.x', 0.5);
-    enemyBullets.setAll('scale.y', 0.5);
-
-    //  Create some baddies to waste :)
-    enemies = [];
-
-    enemiesTotal = 20;
-    enemiesAlive = 20;
-
-    for (var i = 0; i < enemiesTotal; i++)
-    {
-        enemies.push(new EnemyTank(i, game, tank, enemyBullets));
-    }
-
+  
     //  A shadow below our tank
     shadow = game.add.sprite(0, 0, 'tank', 'shadow');
     shadow.anchor.setTo(0.5, 0.5);
@@ -278,7 +172,7 @@ function updateClient(clientId, data) {
         //game.add.tween(tank).to( {x: data.x, y: data.y }, 1000 / 30, 'Linear', true);
         //tank.x = clientTank.x;
         //tank.y = clientTank.y;
-        //clientTank.visible = false;
+        clientTank.visible = false;
         clientTank.alpha = 0.8;
 
         if (Math.abs(tank.x - clientTank.x) < 5 && Math.abs(tank.y - clientTank.y) < 5) {
@@ -309,20 +203,6 @@ function getAngleFromDirection(direction) {
 
 function update () {
 
-    game.physics.arcade.overlap(enemyBullets, tank, bulletHitPlayer, null, this);
-
-    enemiesAlive = 0;
-
-    for (var i = 0; i < enemies.length; i++)
-    {
-        if (enemies[i].alive)
-        {
-            enemiesAlive++;
-            game.physics.arcade.collide(tank, enemies[i].tank);
-            game.physics.arcade.overlap(bullets, enemies[i].tank, bulletHitEnemy, null, this);
-            enemies[i].update();
-        }
-    }
 
     var move = false;
     if (cursors.left.isDown) {
@@ -395,20 +275,6 @@ function bulletHitPlayer (tank, bullet) {
 
 }
 
-function bulletHitEnemy (tank, bullet) {
-
-    bullet.kill();
-
-    var destroyed = enemies[tank.name].damage();
-
-    if (destroyed)
-    {
-        var explosionAnimation = explosions.getFirstExists(false);
-        explosionAnimation.reset(tank.x, tank.y);
-        explosionAnimation.play('kaboom', 30, false, true);
-    }
-
-}
 
 function fire () {
 
@@ -428,7 +294,7 @@ function fire () {
 function render () {
 
     // game.debug.text('Active Bullets: ' + bullets.countLiving() + ' / ' + bullets.length, 32, 32);
-    game.debug.text('Enemies: ' + enemiesAlive + ' / ' + enemiesTotal, 32, 32);
+    //game.debug.text('Enemies: ' + enemiesAlive + ' / ' + enemiesTotal, 32, 32);
 
 }
 
