@@ -95,6 +95,8 @@ function preload () {
     game.load.tilemap('desert', '/tanks/desert.json', null, Phaser.Tilemap.TILED_JSON);
     game.load.tilemap('mapdes', '/tanks/tilemap.json', null, Phaser.Tilemap.TILED_JSON);
     game.load.image('tiles', '/tanks/tmw_desert_spacing.png');
+
+    game.load.script('gray', 'phaser/v2/filters/Gray.js');
     
 }
 
@@ -124,6 +126,7 @@ var nextFire = 0;
 var myId;
 
 var clients = {};
+
 
 function create () {
 
@@ -214,6 +217,8 @@ function create () {
     tank.bringToTop();
     turret.bringToTop();
 
+    var grayFilter = game.add.filter('Gray');
+    tank.filters = [grayFilter];
 
     game.camera.follow(tank);
 
@@ -227,6 +232,9 @@ function onMessage (data) {
     if (data.joined) {
         myId = data.joined;
         console.log("My id", myId);
+        tank.x = data.x;
+        tank.y = data.y;
+        tank.angle = getAngleFromDirection(data.dr);
     } else if (data.tanks) {
         for (var clientId in data.tanks) {
             if (data.tanks.hasOwnProperty(clientId)) {
@@ -263,17 +271,7 @@ function updateClient(clientId, data) {
     //game.add.tween(clientTank).to( {x: data.x, y: data.y }, 1000 / 30, 'Linear', true);
     clientTank.x = data.x;
     clientTank.y = data.y;
-
-
-    if (data.dr == Phaser.LEFT) {
-        clientTank.angle = 180;
-    } else if (data.dr == Phaser.RIGHT) {
-        clientTank.angle = 0;
-    } else if (data.dr == Phaser.UP) {
-        clientTank.angle = -90;
-    } else if (data.dr == Phaser.DOWN) {
-        clientTank.angle = 90;
-    }
+    clientTank.angle = getAngleFromDirection(data.dr);
 
     if (clientId == myId) {
         tank.angle = clientTank.angle;
@@ -282,7 +280,30 @@ function updateClient(clientId, data) {
         //tank.y = clientTank.y;
         //clientTank.visible = false;
         clientTank.alpha = 0.8;
+
+        if (Math.abs(tank.x - clientTank.x) < 5 && Math.abs(tank.y - clientTank.y) < 5) {
+            tank.x = (tank.x + clientTank.x) / 2;
+            tank.y = (tank.y + clientTank.y) / 2;
+        } else {
+            tank.x = clientTank.x;
+            tank.y = clientTank.y;
+        }
+       
     }
+}
+
+function getAngleFromDirection(direction) {
+    var angle = 0;
+    if (direction == Phaser.LEFT) {
+        angle = 180;
+    } else if (direction == Phaser.RIGHT) {
+        angle = 0;
+    } else if (direction == Phaser.UP) {
+        angle = -90;
+    } else if (direction == Phaser.DOWN) {
+        angle = 90;
+    }
+    return angle;
 }
 
 
