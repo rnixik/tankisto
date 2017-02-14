@@ -17,12 +17,15 @@ var wsConnect = function () {
             console.log('closed');
         };
         conn.onmessage = function (evt) {
-            var json = JSON.parse(evt.data);
-            if (json) {
-                onIncomingMessage(json);
-            } else {
-                console.warn("Json parse error");
+            var messages = evt.data.split('\n');
+            for (var i = 0; i < messages.length; i++) {try {
+                var json = JSON.parse(messages[i]);
+                    onIncomingMessage(json);
+                } catch (ex) {
+                    console.warn("Json parse error", evt.data, ex);
+                }
             }
+            
         };
     } else {
         var item = document.createElement("div");

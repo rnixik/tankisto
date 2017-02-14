@@ -154,7 +154,15 @@ function onMessage (data) {
 
     if (data.bullets) {
         updateBullets(data.bullets);
-    } 
+    }
+
+    if (data.updateTile) {
+        updateTile(data.updateTile);
+    }
+}
+
+function updateTile(data) {
+    map.putTile(data.gid, data.x, data.y)
 }
 
 function removeOtherTanks(foundTanks) {
