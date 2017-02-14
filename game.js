@@ -36,13 +36,16 @@ var logo;
 var currentSpeed = 0;
 var cursors;
 
-var bullets;
+var bulletsCache;
+var bulletsAlive = [];
 var fireRate = 100;
 var nextFire = 0;
 
 var myId;
 
 var clients = {};
+
+var spaceKey;
 
 
 function create () {
@@ -87,16 +90,15 @@ function create () {
     //  A shadow below our tank
     shadow = game.add.sprite(0, 0, 'tank', 'shadow');
     shadow.anchor.setTo(0.5, 0.5);
+    shadow.scale.setTo(0.5, 0.5);
 
     //  Our bullet group
-    bullets = game.add.group();
-    bullets.enableBody = true;
-    bullets.physicsBodyType = Phaser.Physics.ARCADE;
-    bullets.createMultiple(30, 'bullet', 0, false);
-    bullets.setAll('anchor.x', 0.5);
-    bullets.setAll('anchor.y', 0.5);
-    bullets.setAll('outOfBoundsKill', true);
-    bullets.setAll('checkWorldBounds', true);
+    bulletsCache = game.add.group();
+    bulletsCache.createMultiple(300, 'bullet', 0, false);
+    bulletsCache.setAll('anchor.x', 0.5);
+    bulletsCache.setAll('anchor.y', 0.5);
+    bulletsCache.setAll('scale.x', 0.5);
+    bulletsCache.setAll('scale.y', 0.5);
 
     //  Explosion pool
     explosions = game.add.group();
@@ -117,6 +119,9 @@ function create () {
     game.camera.follow(tank);
 
     cursors = game.input.keyboard.createCursorKeys();
+    spaceKey = game.input.keyboard.addKey(Phaser.Keyboard.SPACEBAR);
+    game.input.keyboard.addKeyCapture([ Phaser.Keyboard.SPACEBAR ]);
+    spaceKey.onDown.add(fire, this);
 
     onIncomingMessage = onMessage;
     wsConnect();
@@ -129,7 +134,10 @@ function onMessage (data) {
         tank.x = data.x;
         tank.y = data.y;
         tank.angle = getAngleFromDirection(data.dr);
-    } else if (data.tanks) {
+    }
+
+    if (data.tanks) {
+        var foundTanks = [];
         for (var clientId in data.tanks) {
             if (data.tanks.hasOwnProperty(clientId)) {
                 var tankPos = data.tanks[clientId];
@@ -138,10 +146,29 @@ function onMessage (data) {
                 } else {
                     addNewClient(clientId, tankPos);
                 }
+                foundTanks.push(clientId);
             }
         }
-    } else {
-        console.log(data);
+        removeOtherTanks(foundTanks);
+    }
+
+    if (data.bullets) {
+        updateBullets(data.bullets);
+    } 
+}
+
+function removeOtherTanks(foundTanks) {
+    var removed=0;
+    for (var clientId in clients) {
+        if (clients.hasOwnProperty(clientId) && foundTanks.indexOf(clientId) < 0) {
+            var t = clients[clientId];
+            t.kill();
+            delete clients[clientId];
+            removed++;
+        }
+    }
+    if (removed) {
+        console.log("Removed tanks: ", removed);
     }
 }
 
@@ -183,6 +210,49 @@ function updateClient(clientId, data) {
             tank.y = clientTank.y;
         }
        
+    }
+}
+
+function updateBullets(bulletsData) {
+    var shouldBeAliveBulletsId = [];
+    var i, b;
+    var created = 0;
+    var updated = 0;
+    for (i = 0; i < bulletsData.length; i++) {
+        var bData = bulletsData[i];
+        var foundAlive = false;
+        //update
+        for (b = 0; b < bulletsAlive.length; b++) {
+            if (bulletsAlive[b].id == bData.id) {
+                bulletsAlive[b].reset(bData.x, bData.y);
+                shouldBeAliveBulletsId.push(bulletsAlive[b].id);
+                foundAlive = true;
+                updated++;
+            }
+        }
+        //create
+        if (!foundAlive) {
+            var newBullet = bulletsCache.getFirstExists(false);
+            if (newBullet) {
+                newBullet.id = bData.id;
+                newBullet.reset(bData.x, bData.y);
+                newBullet.angle = getAngleFromDirection(bData.dr);
+                bulletsAlive.push(newBullet);
+                shouldBeAliveBulletsId.push(newBullet.id);
+                created++;
+            }
+        }
+    }
+
+    //delete
+    var deleted = 0;
+    for (b = 0; b < bulletsAlive.length; b++) {
+        var aliveBullet = bulletsAlive[b];
+        if (shouldBeAliveBulletsId.indexOf(aliveBullet.id) === -1) {
+            aliveBullet.kill();
+            bulletsAlive.splice(b, 1);
+            deleted++;
+        }
     }
 }
 
@@ -235,22 +305,16 @@ function update () {
     //land.tilePosition.y = -game.camera.y;
 
     //  Position all the parts and align rotations
-    //shadow.x = tank.x;
-    //shadow.y = tank.y;
-    //shadow.rotation = tank.rotation;
+    shadow.x = tank.x;
+    shadow.y = tank.y;
+    shadow.rotation = tank.rotation;
+    
 
     //turret.x = tank.x;
     //turret.y = tank.y;
 
     //turret.rotation = game.physics.arcade.angleToPointer(turret);
 
-    if (game.input.activePointer.isDown)
-    {
-        //  Boom!
-        //fire();
-
-        
-    }
 
     var cmd = 'st';
     if (move) {
@@ -277,16 +341,11 @@ function bulletHitPlayer (tank, bullet) {
 
 
 function fire () {
-
-    if (game.time.now > nextFire && bullets.countDead() > 0)
-    {
-        nextFire = game.time.now + fireRate;
-
-        var bullet = bullets.getFirstExists(false);
-
-        bullet.reset(turret.x, turret.y);
-
-        bullet.rotation = game.physics.arcade.moveToPointer(bullet, 1000, game.input.activePointer, 500);
+    var message = {cmd: 'f'};
+    var json = JSON.stringify(message);
+    if (conn.readyState) {
+        //console.log(json);
+        conn.send(json);
     }
 
 }
