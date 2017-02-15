@@ -13,7 +13,7 @@ var wsConnect = function () {
     
 
     if (window["WebSocket"]) {
-        conn = new WebSocket("ws://127.0.0.1:8080");
+        conn = new WebSocket("ws://" + location.host + ":5555");
         conn.onclose = function (evt) {
             console.log('closed');
         };

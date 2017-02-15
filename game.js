@@ -149,7 +149,7 @@ function destroyTank(data) {
     if (id == myId) {
         tank.kill();
         shadow.kill();
-        var text = game.add.text(game.world.centerX, game.world.centerX, "GAME OVER");
+        var text = game.add.text(game.world.centerX, game.world.centerY, "GAME OVER");
         text.anchor.x = 0.5;
         text.anchor.y = 0.5;
     }
