@@ -1,4 +1,4 @@
-var game = new Phaser.Game(416, 416, Phaser.AUTO, 'phaser-example', { preload: preload, create: create, update: update, render: render });
+var game = new Phaser.Game(800, 640, Phaser.AUTO, 'phaser-example', { preload: preload, create: create, update: update, render: render });
 
 function preload () {
 
@@ -7,7 +7,7 @@ function preload () {
     game.load.image('bullet', '/tanks/bullet.png');
     game.load.spritesheet('kaboom', '/tanks/explosion.png', 64, 64, 23);
 
-    game.load.image('tiles', '/tanks/tmw_desert_spacing_16.png');
+    game.load.image('tiles', '/tanks/main_tiles.png');
 }
 
 var layer;
@@ -16,7 +16,7 @@ var map;
 var shadow;
 var tank;
 
-var explosions;
+var explosionsCache;
 
 var currentSpeed = 0;
 var cursors;
@@ -87,14 +87,15 @@ function onJoinedMessage(data) {
     
     game.cache.addTilemap('dynamicMap', null, data.map, Phaser.Tilemap.TILED_JSON);
     map = game.add.tilemap('dynamicMap', data.map.tilewidth, data.map.tileheight);
-    map.addTilesetImage('tmw_desert_spacing_16', 'tiles');
+    map.addTilesetImage('main_tiles', 'tiles');
     layer = map.createLayer('main');
     layer.resizeWorld();
+    layer = map.createLayer('over');
 
     //  The base of our tank
     tank = game.add.sprite(0, 0, 'tank', 'tank1');
     tank.anchor.setTo(0.5, 0.5);
-    tank.animations.add('move', ['tank1', 'tank2', 'tank3', 'tank4', 'tank5', 'tank6'], 20, true);
+    //tank.animations.add('move', ['tank1', 'tank2', 'tank3', 'tank4', 'tank5', 'tank6'], 20, true);
     tank.width = 32;
     tank.height = 32;
 
@@ -124,11 +125,11 @@ function onJoinedMessage(data) {
     bulletsCache.setAll('scale.y', 0.5);
 
     //  Explosion pool
-    explosions = game.add.group();
+    explosionsCache = game.add.group();
 
     for (var i = 0; i < 10; i++)
     {
-        var explosionAnimation = explosions.create(0, 0, 'kaboom', [0], false);
+        var explosionAnimation = explosionsCache.create(0, 0, 'kaboom', [0], false);
         explosionAnimation.anchor.setTo(0.5, 0.5);
         explosionAnimation.animations.add('kaboom');
     }
@@ -138,6 +139,13 @@ function onJoinedMessage(data) {
 function destroyTank(data) {
     console.log("destroyTank", data);
     var id = data.id;
+
+    var otherTank = clients[id];
+    var explosionAnimation = explosionsCache.getFirstExists(false);
+    explosionAnimation.reset(otherTank.x, otherTank.y);
+    explosionAnimation.play('kaboom', 30, false, true);
+
+    
     if (id == myId) {
         tank.kill();
         shadow.kill();
@@ -167,13 +175,11 @@ function removeOtherTanks(foundTanks) {
 }
 
 function addNewClient(clientId, data) {
-    var tank = game.add.sprite(data.x, data.y, 'tank', 'tank1');
+    var tank = game.add.sprite(data.x, data.y, 'enemy', 'tank1');
     tank.anchor.setTo(0.5, 0.5);
-    tank.animations.add('move', ['tank1', 'tank2', 'tank3', 'tank4', 'tank5', 'tank6'], 20, true);
     tank.width = 32;
     tank.height = 32;
-
-    tank.direction = Phaser.RIGHT;
+    tank.angle = getAngleFromDirection(data.dr);
 
     clients[clientId] = tank;
 
@@ -332,8 +338,11 @@ function fire () {
 
 function render () {
     if (!conn || conn.readyState == conn.CLOSED) {
-        var text = game.add.text(game.world.centerX, game.world.centerX, "DISCONNECTED");
-        text.anchor.x = 0.5;
-        text.anchor.y = 0.5;
+        var textStyle = {fill: "#f00", boundsAlignH: "center", boundsAlignV: "middle"}
+        var text = game.add.text(game.world.centerX, game.world.centerY, "DISCONNECTED", textStyle);
+        if (game.world.centerX > 0) {
+            text.anchor.x = 0.5;
+            text.anchor.y = 0.5;
+        }
     }
 }
