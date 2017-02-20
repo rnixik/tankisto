@@ -34,8 +34,7 @@ var clients = {};
 var spaceKey;
 var cursors;
 var buttonFire, buttonLeft, buttonRight, buttonDown, buttonUp;
-var pressedFire = false, 
-pressedLeft = false, 
+var pressedLeft = false, 
 pressedRight = false, 
 pressedUp = false, 
 pressedDown = false;
@@ -51,6 +50,7 @@ function create () {
         game.input.onDown.add(gofull, this);
         addMobileButtons(this);
     }
+    
     game.world.setBounds(-1000, -1000, 2000, 2000);
 
     cursors = game.input.keyboard.createCursorKeys();
@@ -77,24 +77,32 @@ function addMobileButtons(ctx) {
     buttonLeft.fixedToCamera = true;
     buttonLeft.events.onInputDown.add(function(){pressedLeft=true;});
     buttonLeft.events.onInputUp.add(function(){pressedLeft=false;});
+    buttonLeft.events.onInputOver.add(function(){pressedLeft=true;});
+    buttonLeft.events.onInputOut.add(function(){pressedLeft=false;});
     buttonLeft.anchor.setTo(0.5, 0.5);
 
     buttonRight = game.add.button(sideOffset + buttonWidth + space/2, game.height - bottomOffset - buttonHeight, 'buttonHorizontal', null, ctx, 0, 1, 0, 1);
     buttonRight.fixedToCamera = true;
     buttonRight.events.onInputDown.add(function(){pressedRight=true;});
     buttonRight.events.onInputUp.add(function(){pressedRight=false;});
+    buttonRight.events.onInputOver.add(function(){pressedRight=true;});
+    buttonRight.events.onInputOut.add(function(){pressedRight=false;});
     buttonRight.anchor.setTo(0.5, 0.5);
 
     buttonDown = game.add.button(sideOffset + buttonWidth / 2, game.height - bottomOffset + space, 'buttonVertical', null, ctx, 0, 1, 0, 1);
     buttonDown.fixedToCamera = true;
     buttonDown.events.onInputDown.add(function(){pressedDown=true;});
     buttonDown.events.onInputUp.add(function(){pressedDown=false;});
+    buttonDown.events.onInputOver.add(function(){pressedDown=true;});
+    buttonDown.events.onInputOut.add(function(){pressedDown=false;});
     buttonDown.anchor.setTo(0.5, 0.5);
 
     buttonUp = game.add.button(sideOffset + buttonWidth / 2, game.height - bottomOffset - 2 * buttonHeight - space, 'buttonVertical', null, ctx, 0, 1, 0, 1);
     buttonUp.fixedToCamera = true;
     buttonUp.events.onInputDown.add(function(){pressedUp=true;});
     buttonUp.events.onInputUp.add(function(){pressedUp=false;});
+    buttonUp.events.onInputOver.add(function(){pressedUp=true;});
+    buttonUp.events.onInputOut.add(function(){pressedUp=false;});
     buttonUp.anchor.setTo(0.5, 0.5);
 }
 
@@ -356,6 +364,14 @@ function update () {
         if (realMoveStoppedAt == 0) {
             realMoveStoppedAt = now;
         }
+    }
+
+     //this works around a "bug" where a button gets stuck in pressed state
+    if (game.input.currentPointers == 0 && !game.input.activePointer.isMouse){ 
+        pressedLeft = false;
+        pressedUp = false;
+        pressedRight = false;
+        pressedDown = false;
     }
 
     var cmd = 'st';
