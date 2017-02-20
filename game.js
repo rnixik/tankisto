@@ -8,6 +8,15 @@ function preload () {
     game.load.spritesheet('kaboom', '/tanks/explosion.png', 64, 64, 23);
 
     game.load.image('tiles', '/tanks/main_tiles.png');
+
+    //gamepad buttons
+    game.load.spritesheet('buttonVertical', '/tanks/buttons-big/button-vertical.png',64,64);
+    game.load.spritesheet('buttonHorizontal', '/tanks/buttons-big/button-horizontal.png',96,64);
+    game.load.spritesheet('buttonFire', '/tanks/buttons-big/button-round-a.png',96,96);
+    
+    // fullscreen setup
+    game.scale.scaleMode = Phaser.ScaleManager.SHOW_ALL;
+    game.scale.fullScreenScaleMode = Phaser.ScaleManager.EXACT_FIT;
 }
 
 var layer;
@@ -24,6 +33,12 @@ var clients = {};
 
 var spaceKey;
 var cursors;
+var buttonFire, buttonLeft, buttonRight, buttonDown, buttonUp;
+var pressedFire = false, 
+pressedLeft = false, 
+pressedRight = false, 
+pressedUp = false, 
+pressedDown = false;
 
 var moveStartedAt = 0;
 var lastMoveTime = 0;
@@ -32,6 +47,10 @@ var tankMoveSpeed = 0.1;
 
 
 function create () {
+    if (!game.device.desktop){ 
+        game.input.onDown.add(gofull, this);
+        addMobileButtons(this);
+    }
     game.world.setBounds(-1000, -1000, 2000, 2000);
 
     cursors = game.input.keyboard.createCursorKeys();
@@ -41,6 +60,42 @@ function create () {
 
     onIncomingMessage = onMessage;
     wsConnect();
+}
+
+function addMobileButtons(ctx) {
+    var bottomOffset = 60;
+    var sideOffset = 74;
+    var buttonWidth = 96;
+    var buttonHeight = 64;
+    var space = 10;
+    buttonFire = game.add.button(game.width - sideOffset, game.height - bottomOffset - buttonHeight/2, 'buttonFire', null, ctx, 0, 1, 0, 1);
+    buttonFire.fixedToCamera = true;
+    buttonFire.events.onInputDown.add(fire, this);
+    buttonFire.anchor.setTo(0.5, 0.5);
+
+    buttonLeft = game.add.button(sideOffset - space/2, game.height - bottomOffset - buttonHeight, 'buttonHorizontal', null, ctx, 0, 1, 0, 1);
+    buttonLeft.fixedToCamera = true;
+    buttonLeft.events.onInputDown.add(function(){pressedLeft=true;});
+    buttonLeft.events.onInputUp.add(function(){pressedLeft=false;});
+    buttonLeft.anchor.setTo(0.5, 0.5);
+
+    buttonRight = game.add.button(sideOffset + buttonWidth + space/2, game.height - bottomOffset - buttonHeight, 'buttonHorizontal', null, ctx, 0, 1, 0, 1);
+    buttonRight.fixedToCamera = true;
+    buttonRight.events.onInputDown.add(function(){pressedRight=true;});
+    buttonRight.events.onInputUp.add(function(){pressedRight=false;});
+    buttonRight.anchor.setTo(0.5, 0.5);
+
+    buttonDown = game.add.button(sideOffset + buttonWidth / 2, game.height - bottomOffset + space, 'buttonVertical', null, ctx, 0, 1, 0, 1);
+    buttonDown.fixedToCamera = true;
+    buttonDown.events.onInputDown.add(function(){pressedDown=true;});
+    buttonDown.events.onInputUp.add(function(){pressedDown=false;});
+    buttonDown.anchor.setTo(0.5, 0.5);
+
+    buttonUp = game.add.button(sideOffset + buttonWidth / 2, game.height - bottomOffset - 2 * buttonHeight - space, 'buttonVertical', null, ctx, 0, 1, 0, 1);
+    buttonUp.fixedToCamera = true;
+    buttonUp.events.onInputDown.add(function(){pressedUp=true;});
+    buttonUp.events.onInputUp.add(function(){pressedUp=false;});
+    buttonUp.anchor.setTo(0.5, 0.5);
 }
 
 
@@ -126,6 +181,14 @@ function onJoinedMessage(data) {
         explosionAnimation.animations.add('kaboom');
     }
 
+    if (buttonFire) {
+        buttonFire.bringToTop();
+        buttonLeft.bringToTop();
+        buttonUp.bringToTop();
+        buttonRight.bringToTop();
+        buttonDown.bringToTop();
+    }
+    
 }
 
 function destroyTank(data) {
@@ -249,16 +312,16 @@ function update () {
     var now = (new Date).getTime();
 
     var move = false;
-    if (cursors.left.isDown) {
+    if (cursors.left.isDown || pressedLeft) {
         myUnit.direction = Phaser.LEFT;
         move = true;
-    } else if (cursors.right.isDown) {
+    } else if (cursors.right.isDown || pressedRight) {
         myUnit.direction = Phaser.RIGHT;
         move = true;
-    } else if (cursors.up.isDown) {
+    } else if (cursors.up.isDown || pressedUp) {
         myUnit.direction = Phaser.UP;
         move = true;
-    } else if (cursors.down.isDown) {
+    } else if (cursors.down.isDown || pressedDown) {
         myUnit.direction = Phaser.DOWN;
         move = true;
     }
@@ -330,6 +393,10 @@ function render () {
             text.anchor.y = 0.5;
         }
     }
+}
+
+function gofull() { 
+    game.scale.startFullScreen(false);
 }
 
 var TankUnit = function (game, data) {
