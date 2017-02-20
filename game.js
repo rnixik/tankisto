@@ -13,32 +13,24 @@ function preload () {
 var layer;
 var map;
 
-var shadow;
+var myId;
 var myUnit;
 
 var explosionsCache;
-
-var currentSpeed = 0;
-var cursors;
-
 var bulletsCache;
 var bulletsAlive = [];
-
-var myId;
 
 var clients = {};
 
 var spaceKey;
+var cursors;
 
 var moveStartedAt;
 var tankMoveSpeed = 0.1;
 
 
 function create () {
-
-    //  Resize our game world to be a 2000 x 2000 square
     game.world.setBounds(-1000, -1000, 2000, 2000);
-  
 
     cursors = game.input.keyboard.createCursorKeys();
     spaceKey = game.input.keyboard.addKey(Phaser.Keyboard.SPACEBAR);
@@ -256,26 +248,23 @@ function update () {
 
     var move = false;
     if (cursors.left.isDown) {
-        myUnit.angle = 180;
         myUnit.direction = Phaser.LEFT;
         move = true;
     } else if (cursors.right.isDown) {
-        myUnit.angle = 0;
         myUnit.direction = Phaser.RIGHT;
         move = true;
     } else if (cursors.up.isDown) {
-        myUnit.angle = -90;
         myUnit.direction = Phaser.UP;
         move = true;
     } else if (cursors.down.isDown) {
-        myUnit.angle = 90;
         myUnit.direction = Phaser.DOWN;
         move = true;
     }
 
     if (myUnit.lastDirection != myUnit.direction) {
-        myUnit.rawX = Math.round(myUnit.rawX / 16) * 16;
-        myUnit.rawY = Math.round(myUnit.rawY / 16) * 16;
+        myUnit.x = myUnit.rawX = Math.round(myUnit.rawX / 16) * 16;
+        myUnit.y = myUnit.rawY = Math.round(myUnit.rawY / 16) * 16;
+        myUnit.update();
         moveStartedAt = 0;
     }
 
@@ -284,13 +273,12 @@ function update () {
     if (move) {
         if (moveStartedAt > 0) {
             var moveStep = (now - moveStartedAt) * tankMoveSpeed;
-            moveObjectToDirection(myUnit, myUnit.direction, moveStep);
+            myUnit.move(moveStep);
         }
         moveStartedAt = now;
     } else {
         moveStartedAt = 0;
     }
-    //game.physics.arcade.velocityFromRotation(myUnit.rotation, currentSpeed, 200);
 
 
     var cmd = 'st';
@@ -305,22 +293,6 @@ function update () {
     
     lastMoveTime = now;
 }
-
-function moveObjectToDirection(object, direction, moveStep) {
-    if (direction == Phaser.LEFT) {
-        object.rawX -= moveStep;
-    } else if (direction == Phaser.RIGHT) {
-        object.rawX += moveStep;
-    } else if (direction == Phaser.UP) {
-        object.rawY -= moveStep;
-    } else if (direction == Phaser.DOWN) {
-        object.rawY += moveStep;
-    }
-
-    object.x = Math.round(object.rawX);
-    object.y = Math.round(object.rawY);
-}
-
 
 function bulletHitPlayer (tank, bullet) {
 
@@ -424,6 +396,23 @@ TankUnit.prototype.destroy = function() {
     this.shadow.destroy();
     this.lvlText.destroy();
 };
+
+TankUnit.prototype.move = function (moveStep) {
+    if (this.direction == Phaser.LEFT) {
+        this.rawX -= moveStep;
+    } else if (this.direction == Phaser.RIGHT) {
+        this.rawX += moveStep;
+    } else if (this.direction == Phaser.UP) {
+        this.rawY -= moveStep;
+    } else if (this.direction == Phaser.DOWN) {
+        this.rawY += moveStep;
+    }
+
+    this.x = Math.round(this.rawX);
+    this.y = Math.round(this.rawY);
+
+    this.update();
+}
 
 
 
