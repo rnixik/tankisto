@@ -25,7 +25,9 @@ var clients = {};
 var spaceKey;
 var cursors;
 
-var moveStartedAt;
+var moveStartedAt = 0;
+var lastMoveTime = 0;
+var realMoveStoppedAt = 0;
 var tankMoveSpeed = 0.1;
 
 
@@ -261,7 +263,10 @@ function update () {
         move = true;
     }
 
-    if (myUnit.lastDirection != myUnit.direction) {
+    var isHorChange = (myUnit.lastDirection == Phaser.LEFT || myUnit.lastDirection == Phaser.RIGHT) && (myUnit.direction == Phaser.UP || myUnit == Phaser.DOWN);
+    var isVertChange = (myUnit.lastDirection == Phaser.UP || myUnit.lastDirection == Phaser.DOWN) && (myUnit.direction == Phaser.LEFT || myUnit == Phaser.RIGHT);
+    
+    if (isHorChange || isVertChange) {
         myUnit.x = myUnit.rawX = Math.round(myUnit.rawX / 16) * 16;
         myUnit.y = myUnit.rawY = Math.round(myUnit.rawY / 16) * 16;
         myUnit.update();
@@ -273,13 +278,22 @@ function update () {
     if (move) {
         if (moveStartedAt > 0) {
             var moveStep = (now - moveStartedAt) * tankMoveSpeed;
+            lastMoveTime += now - moveStartedAt;
             myUnit.move(moveStep);
+        } else {
+            lastMoveTime = 0;
         }
+        
+        
+        realMoveStoppedAt = 0;
         moveStartedAt = now;
     } else {
         moveStartedAt = 0;
+        realMoveStartedAt = 0;
+        if (realMoveStoppedAt == 0) {
+            realMoveStoppedAt = now;
+        }
     }
-
 
     var cmd = 'st';
     if (move) {
@@ -290,8 +304,6 @@ function update () {
     if (conn.readyState == conn.OPEN) {
         conn.send(json);
     }
-    
-    lastMoveTime = now;
 }
 
 function bulletHitPlayer (tank, bullet) {
@@ -411,6 +423,8 @@ TankUnit.prototype.move = function (moveStep) {
     this.x = Math.round(this.rawX);
     this.y = Math.round(this.rawY);
 
+    console.log("local", this.x);
+
     this.update();
 }
 
@@ -428,20 +442,27 @@ MyTankUnit.prototype.getTankSpriteName = function() {
 };
 
 MyTankUnit.prototype.setNewData = function(data) {
-    this.lastDirection = this.direction;
-    this.direction = data.dr;
+    
+    this.lvl = data.lvl;
 
-    if (Math.abs(this.x - data.x) < 5 && Math.abs(this.y - data.y) < 5) {
-        this.x = (this.x + data.x) / 2;
-        this.y = (this.y + data.y) / 2;
+    var dx = data.x - this.x;
+    var dy = data.y - this.y;
+
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+        this.x += Math.round(dx) / 4;
+        this.y += Math.round(dy) / 4;
     } else {
         this.x = data.x;
         this.y = data.y;
     }
-   
-   this.rawX = this.x;
-   this.rawY = this.y;
-   this.lvl = data.lvl;
+    
+    this.rawX = this.x;
+    this.rawY = this.y;
 
-   this.update();
+    this.lastDirection = this.direction;
+    this.direction = data.dr;
+    console.log("in", data.x, 'update', lastMoveTime);
+
+
+    this.update();
 };
