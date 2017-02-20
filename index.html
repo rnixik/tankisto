@@ -28,7 +28,7 @@ var wsConnect = function () {
                     console.warn("Json parse error", evt.data, ex);
                 }
                 if (json) {
-                    onIncomingMessage(json);
+                    onIncomingMessage(json, evt);
                 }
             }
             

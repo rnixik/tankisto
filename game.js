@@ -14,7 +14,7 @@ var layer;
 var map;
 
 var shadow;
-var tank;
+var myUnit;
 
 var explosionsCache;
 
@@ -29,6 +29,9 @@ var myId;
 var clients = {};
 
 var spaceKey;
+
+var moveStartedAt;
+var tankMoveSpeed = 0.1;
 
 
 function create () {
@@ -47,7 +50,7 @@ function create () {
 }
 
 
-function onMessage (data) {
+function onMessage (data, evt) {
     if (data.joinId) {
         onJoinedMessage(data);
     }
@@ -79,6 +82,22 @@ function onMessage (data) {
     if (data.destroyTank) {
         destroyTank(data.destroyTank);
     }
+
+    if (data.lvls) {
+        console.log(evt.data);
+        onLvlsMessage(data.lvls);
+    }
+}
+
+function onLvlsMessage(data) {
+    for (var i=0; i<data.length; i++) {
+        var info = data[i];
+        var unit = clients[info.id];
+        if (unit && info.lvl > 0) {
+            unit.updateLvl(info.lvl);
+        }
+    }
+    
 }
 
 function onJoinedMessage(data) {
@@ -92,29 +111,8 @@ function onJoinedMessage(data) {
     layer.resizeWorld();
     layer = map.createLayer('over');
 
-    //  The base of our tank
-    tank = game.add.sprite(0, 0, 'tank', 'tank1');
-    tank.anchor.setTo(0.5, 0.5);
-    //tank.animations.add('move', ['tank1', 'tank2', 'tank3', 'tank4', 'tank5', 'tank6'], 20, true);
-    tank.width = 32;
-    tank.height = 32;
-
-    tank.x = data.x;
-    tank.y = data.y;
-    tank.angle = getAngleFromDirection(data.dr);
-
-
-    game.physics.enable(tank, Phaser.Physics.ARCADE);
-    tank.body.drag.set(0.2);
-    tank.body.maxVelocity.setTo(200, 200);
-    tank.body.collideWorldBounds = true;
-
-    shadow = game.add.sprite(0, 0, 'tank', 'shadow');
-    shadow.anchor.setTo(0.5, 0.5);
-    shadow.scale.setTo(0.5, 0.5);
-
-    tank.bringToTop();
-    game.camera.follow(tank);
+    myUnit = new MyTankUnit(game, data);
+    game.camera.follow(myUnit.tank);
 
     //  Our bullet group
     bulletsCache = game.add.group();
@@ -147,8 +145,7 @@ function destroyTank(data) {
 
     
     if (id == myId) {
-        tank.kill();
-        shadow.kill();
+        myUnit.destroy();
         var text = game.add.text(game.world.centerX, game.world.centerY, "GAME OVER");
         text.anchor.x = 0.5;
         text.anchor.y = 0.5;
@@ -163,8 +160,8 @@ function removeOtherTanks(foundTanks) {
     var removed=0;
     for (var clientId in clients) {
         if (clients.hasOwnProperty(clientId) && foundTanks.indexOf(clientId) < 0) {
-            var t = clients[clientId];
-            t.kill();
+            var unit = clients[clientId];
+            unit.destroy();
             delete clients[clientId];
             removed++;
         }
@@ -175,41 +172,18 @@ function removeOtherTanks(foundTanks) {
 }
 
 function addNewClient(clientId, data) {
-    var tank = game.add.sprite(data.x, data.y, 'enemy', 'tank1');
-    tank.anchor.setTo(0.5, 0.5);
-    tank.width = 32;
-    tank.height = 32;
-    tank.angle = getAngleFromDirection(data.dr);
-
-    clients[clientId] = tank;
-
+    var unit = new TankUnit(game, data);
+    clients[clientId] = unit;
     console.log('added client', clientId, data);
 }
 
 function updateClient(clientId, data) {
-    var clientTank = clients[clientId];
-
-    //game.add.tween(clientTank).to( {x: data.x, y: data.y }, 1000 / 30, 'Linear', true);
-    clientTank.x = data.x;
-    clientTank.y = data.y;
-    clientTank.angle = getAngleFromDirection(data.dr);
+    var unit = clients[clientId];
+    unit.setNewData(data);
 
     if (clientId == myId) {
-        tank.angle = clientTank.angle;
-        //game.add.tween(tank).to( {x: data.x, y: data.y }, 1000 / 30, 'Linear', true);
-        //tank.x = clientTank.x;
-        //tank.y = clientTank.y;
-        clientTank.visible = false;
-        clientTank.alpha = 0.8;
-
-        if (Math.abs(tank.x - clientTank.x) < 5 && Math.abs(tank.y - clientTank.y) < 5) {
-            tank.x = (tank.x + clientTank.x) / 2;
-            tank.y = (tank.y + clientTank.y) / 2;
-        } else {
-            tank.x = clientTank.x;
-            tank.y = clientTank.y;
-        }
-       
+        unit.hide();
+        myUnit.setNewData(data);
     }
 }
 
@@ -273,51 +247,78 @@ function getAngleFromDirection(direction) {
 
 function update () {
 
-    if (!tank) {
+    if (!myUnit) {
+        moveStartedAt = 0;
         return;
     }
 
+    var now = (new Date).getTime();
+
     var move = false;
     if (cursors.left.isDown) {
-        tank.angle = 180;
-        tank.direction = Phaser.LEFT;
+        myUnit.angle = 180;
+        myUnit.direction = Phaser.LEFT;
         move = true;
     } else if (cursors.right.isDown) {
-        tank.angle = 0;
-        tank.direction = Phaser.RIGHT;
+        myUnit.angle = 0;
+        myUnit.direction = Phaser.RIGHT;
         move = true;
     } else if (cursors.up.isDown) {
-        tank.angle = -90;
-        tank.direction = Phaser.UP;
+        myUnit.angle = -90;
+        myUnit.direction = Phaser.UP;
         move = true;
     } else if (cursors.down.isDown) {
-        tank.angle = 90;
-        tank.direction = Phaser.DOWN;
+        myUnit.angle = 90;
+        myUnit.direction = Phaser.DOWN;
         move = true;
     }
 
+    if (myUnit.lastDirection != myUnit.direction) {
+        myUnit.rawX = Math.round(myUnit.rawX / 16) * 16;
+        myUnit.rawY = Math.round(myUnit.rawY / 16) * 16;
+        moveStartedAt = 0;
+    }
+
+    myUnit.lastDirection = myUnit.direction;
 
     if (move) {
-        currentSpeed = 100;
+        if (moveStartedAt > 0) {
+            var moveStep = (now - moveStartedAt) * tankMoveSpeed;
+            moveObjectToDirection(myUnit, myUnit.direction, moveStep);
+        }
+        moveStartedAt = now;
     } else {
-        currentSpeed = 0;
+        moveStartedAt = 0;
     }
-    game.physics.arcade.velocityFromRotation(tank.rotation, currentSpeed, tank.body.velocity);
+    //game.physics.arcade.velocityFromRotation(myUnit.rotation, currentSpeed, 200);
 
-    shadow.x = tank.x;
-    shadow.y = tank.y;
-    shadow.rotation = tank.rotation;
 
     var cmd = 'st';
     if (move) {
         cmd = 'mv';
     }
-    var message = {cmd: cmd, dr: tank.direction, x: tank.x, y: tank.y};
+    var message = {cmd: cmd, dr: myUnit.direction};
     var json = JSON.stringify(message);
     if (conn.readyState == conn.OPEN) {
         conn.send(json);
     }
     
+    lastMoveTime = now;
+}
+
+function moveObjectToDirection(object, direction, moveStep) {
+    if (direction == Phaser.LEFT) {
+        object.rawX -= moveStep;
+    } else if (direction == Phaser.RIGHT) {
+        object.rawX += moveStep;
+    } else if (direction == Phaser.UP) {
+        object.rawY -= moveStep;
+    } else if (direction == Phaser.DOWN) {
+        object.rawY += moveStep;
+    }
+
+    object.x = Math.round(object.rawX);
+    object.y = Math.round(object.rawY);
 }
 
 
@@ -346,3 +347,112 @@ function render () {
         }
     }
 }
+
+var TankUnit = function (game, data) {
+    this.game = game;
+    this.data = data;
+    this.x = data.x;
+    this.y = data.y;
+    this.rawX = this.x;
+    this.rawY = this.y;
+    this.direction = data.dr;
+    this.lastDirection = data.dr;
+    this.lvl = data.lvl;
+    
+    this.tank = this.game.add.sprite(this.x, this.y, this.getTankSpriteName(), 'tank1');
+    this.tank.anchor.setTo(0.5, 0.5);
+    this.tank.width = 32;
+    this.tank.height = 32;
+    this.tank.angle = getAngleFromDirection(this.direction);
+
+    this.shadow = this.game.add.sprite(this.x, this.y, this.getTankSpriteName(), 'shadow');
+    this.shadow.anchor.setTo(0.5, 0.5);
+    this.shadow.scale.setTo(0.5, 0.5);
+
+    this.tank.bringToTop();
+
+    this.lvlText = this.game.add.text(this.x, this.y, this.lvl, {
+        font: "65px Arial",
+        fill: "#ff0044",
+        align: "center"
+    });
+    this.lvlText.anchor.setTo(0.5, 0.5);
+
+}
+
+TankUnit.prototype.getTankSpriteName = function() {
+    return 'enemy';
+};
+
+
+TankUnit.prototype.setNewData = function(data) {
+    this.x = data.x;
+    this.y = data.y;
+    this.rawX = data.x;
+    this.rawY = data.y;
+    this.lastDirection = this.direction;
+    this.direction = data.dr;
+    this.lvl = data.lvl;
+
+    this.update();
+};
+
+TankUnit.prototype.update = function() {
+    this.tank.x = this.x;
+    this.tank.y = this.y;
+    this.tank.angle = getAngleFromDirection(this.direction);
+    this.shadow.x = this.x;
+    this.shadow.y = this.y;
+    this.lvlText.x = this.x;
+    this.lvlText.y = this.y;
+    this.lvlText.setText(this.lvl);
+};
+
+TankUnit.prototype.updateLvl = function(lvl) {
+    this.lvl = lvl;
+    this.lvlText.setText(this.lvl);
+};
+
+TankUnit.prototype.hide = function() {
+    this.tank.visible = false;
+    this.shadow.visible = false;
+    this.lvlText.visible = false;
+};
+
+TankUnit.prototype.destroy = function() {
+    this.tank.destroy();
+    this.shadow.destroy();
+    this.lvlText.destroy();
+};
+
+
+
+
+function MyTankUnit(game, data) {
+  TankUnit.call(this, game, data);
+}
+
+MyTankUnit.prototype = Object.create(TankUnit.prototype);
+
+MyTankUnit.prototype.getTankSpriteName = function() {
+    return 'tank';
+};
+
+MyTankUnit.prototype.setNewData = function(data) {
+    this.lastDirection = this.direction;
+    this.direction = data.dr;
+
+    if (Math.abs(this.x - data.x) < 5 && Math.abs(this.y - data.y) < 5) {
+        this.x = (this.x + data.x) / 2;
+        this.y = (this.y + data.y) / 2;
+    } else {
+        this.x = data.x;
+        this.y = data.y;
+    }
+   
+   this.rawX = this.x;
+   this.rawY = this.y;
+   this.lvl = data.lvl;
+
+   this.update();
+};
