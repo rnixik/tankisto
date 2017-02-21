@@ -258,7 +258,8 @@ function destroyTank(data) {
     
     if (id == myId) {
         myUnit.destroy();
-        var text = game.add.text(game.world.centerX, game.world.centerY, "GAME OVER");
+        var text = game.add.text((game.camera.x + game.camera.width) / 2, (game.camera.y + game.camera.height) / 2, "GAME OVER");
+        text.fixedToCamera = true;
         text.anchor.x = 0.5;
         text.anchor.y = 0.5;
     }
@@ -284,6 +285,9 @@ function removeOtherTanks(foundTanks) {
 }
 
 function addNewClient(clientId, data) {
+    if (!myId) {
+        return;
+    }
     var unit = new TankUnit(game, data);
     clients[clientId] = unit;
     console.log('added client', clientId, data);
@@ -442,7 +446,7 @@ function fire () {
 function render () {
     if (!conn || conn.readyState == conn.CLOSED) {
         var textStyle = {fill: "#f00", boundsAlignH: "center", boundsAlignV: "middle"}
-        var text = game.add.text(game.world.centerX, game.world.centerY, "DISCONNECTED", textStyle);
+        var text = game.add.text((game.camera.x + game.camera.width) / 2, (game.camera.y + game.camera.height) / 2, "DISCONNECTED", textStyle);
         if (game.world.centerX > 0) {
             text.anchor.x = 0.5;
             text.anchor.y = 0.5;
@@ -483,7 +487,6 @@ var TankUnit = function (game, data) {
         align: "center"
     });
     this.lvlText.anchor.setTo(0.5, 1);
-
 }
 
 TankUnit.prototype.getTankSpriteName = function() {
