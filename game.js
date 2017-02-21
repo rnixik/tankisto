@@ -505,8 +505,6 @@ TankUnit.prototype.move = function (moveStep) {
     this.x = Math.round(this.rawX);
     this.y = Math.round(this.rawY);
 
-    console.log("local", this.x);
-
     this.update();
 }
 
@@ -527,23 +525,26 @@ MyTankUnit.prototype.setNewData = function(data) {
     
     this.lvl = data.lvl;
 
-    var dx = data.x - this.x;
-    var dy = data.y - this.y;
+    if (data.upd) {
+        var dx = data.x - this.x;
+        var dy = data.y - this.y;
 
-    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-        this.x += Math.round(dx) / 4;
-        this.y += Math.round(dy) / 4;
-    } else {
-        this.x = data.x;
-        this.y = data.y;
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+            this.x += Math.round(dx) / 4;
+            this.y += Math.round(dy) / 4;
+        } else {
+            this.x = data.x;
+            this.y = data.y;
+        }
+        
+        this.rawX = this.x;
+        this.rawY = this.y;
+
+        this.lastDirection = this.direction;
+        this.direction = data.dr;
     }
-    
-    this.rawX = this.x;
-    this.rawY = this.y;
 
-    this.lastDirection = this.direction;
-    this.direction = data.dr;
-    console.log("in", data.x, 'update', lastMoveTime);
+    
 
 
     this.update();
