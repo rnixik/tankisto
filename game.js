@@ -15,6 +15,11 @@ function preload () {
     // fullscreen setup
     game.scale.scaleMode = Phaser.ScaleManager.SHOW_ALL;
     game.scale.fullScreenScaleMode = Phaser.ScaleManager.EXACT_FIT;
+
+    if (game.device.iOS) {
+        //iOS does not support fullscreen
+        game.scale.scaleMode = Phaser.ScaleManager.EXACT_FIT;
+    }
 }
 
 var layer;
@@ -117,7 +122,6 @@ function addMobileButtons(ctx) {
 
 
 function onMessage (data, evt) {
-    console.log(data);
     if (data.joinId) {
         onJoinedMessage(data);
     }
