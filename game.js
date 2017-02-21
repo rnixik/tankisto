@@ -5,6 +5,7 @@ function preload () {
     game.load.atlas('tank', '/tanks/tanks.png', '/tanks/tanks.json');
     game.load.atlas('enemy', '/tanks/enemy-tanks.png', '/tanks/tanks.json');
     game.load.image('bullet', '/tanks/bullet.png');
+    game.load.image('grade', '/tanks/grade.png');
     game.load.spritesheet('kaboom', '/tanks/explosion.png', 64, 64, 23);
 
     game.load.image('tiles', '/tanks/main_tiles.png');
@@ -27,7 +28,9 @@ var myUnit;
 
 var explosionsCache;
 var bulletsCache;
+var gradesCache;
 var bulletsAlive = [];
+var gradesAlive = [];
 
 var clients = {};
 
@@ -148,8 +151,36 @@ function onMessage (data, evt) {
     }
 
     if (data.lvls) {
-        console.log(evt.data);
         onLvlsMessage(data.lvls);
+    }
+
+    if (data.grade) {
+        onGradeMessage(data.grade);
+    }
+
+    if (data.removeGrade) {
+        onRemoveGradeMessage(data.removeGrade);
+    }
+}
+
+function onGradeMessage(data) {
+    spawnGrade(data.rx, data.ry);
+}
+
+function onRemoveGradeMessage(data) {
+    for (var i = 0; i < gradesAlive.length; i++) {
+        var g = gradesAlive[i];
+        if (g.x == data.rx && g.y == data.ry) {
+            g.kill();
+        }
+    }
+}
+
+function spawnGrade(x, y) {
+    var newGrade = gradesCache.getFirstExists(false);
+    if (newGrade) {
+        newGrade.reset(x, y);
+        gradesAlive.push(newGrade);
     }
 }
 
@@ -185,6 +216,15 @@ function onJoinedMessage(data) {
     bulletsCache.setAll('anchor.y', 0.5);
     bulletsCache.setAll('scale.x', 0.5);
     bulletsCache.setAll('scale.y', 0.5);
+
+    gradesCache = game.add.group();
+    gradesCache.createMultiple(300, 'grade', 0, false);
+
+    if (data.map.grades) {
+        for (var i=0; i<data.map.grades.length; i++) {
+            spawnGrade(data.map.grades[i].rx, data.map.grades[i].ry);
+        }
+    }
 
     //  Explosion pool
     explosionsCache = game.add.group();
