@@ -207,6 +207,7 @@ function onJoinedMessage(data) {
 
     myUnit = new MyTankUnit(game, data);
     game.camera.follow(myUnit.tank);
+    game.camera.deadzone = new Phaser.Rectangle(350, 300, 100, 80);
 
     //  Our bullet group
     bulletsCache = game.add.group();
