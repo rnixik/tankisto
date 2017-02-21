@@ -2,13 +2,10 @@ var game = new Phaser.Game(800, 640, Phaser.AUTO, 'phaser-example', { preload: p
 
 function preload () {
 
-    game.load.atlas('tank', '/tanks/tanks.png', '/tanks/tanks.json');
-    game.load.atlas('enemy', '/tanks/enemy-tanks.png', '/tanks/tanks.json');
-    game.load.image('bullet', '/tanks/bullet.png');
-    game.load.image('grade', '/tanks/grade.png');
+    game.load.atlas('atlas', '/tanks/tanks.png', '/tanks/tanks.json?v=2');
     game.load.spritesheet('kaboom', '/tanks/explosion.png', 64, 64, 23);
 
-    game.load.image('tiles', '/tanks/main_tiles.png');
+    game.load.image('tiles', '/tanks/tiles.png');
 
     //gamepad buttons
     game.load.spritesheet('buttonVertical', '/tanks/buttons-big/button-vertical.png',64,64);
@@ -51,9 +48,9 @@ var tankMoveSpeed = 0.1;
 function create () {
     if (!game.device.desktop){ 
         game.input.onDown.add(gofull, this);
-        addMobileButtons(this);
+        
     }
-    
+    addMobileButtons(this);
     game.world.setBounds(-1000, -1000, 2000, 2000);
 
     cursors = game.input.keyboard.createCursorKeys();
@@ -90,6 +87,7 @@ function addMobileButtons(ctx) {
     buttonLeft.events.onInputOver.add(function(){resetButtons(); pressedLeft=true;});
     buttonLeft.events.onInputOut.add(function(){resetButtons(); pressedLeft=false;});
     buttonLeft.anchor.setTo(0.5, 0.5);
+    buttonLeft.angle = -180;
 
     buttonRight = game.add.button(sideOffset + buttonWidth + space/2, game.height - bottomOffset - buttonHeight, 'buttonHorizontal', null, ctx, 0, 1, 0, 1);
     buttonRight.fixedToCamera = true;
@@ -106,6 +104,7 @@ function addMobileButtons(ctx) {
     buttonDown.events.onInputOver.add(function(){resetButtons(); pressedDown=true;});
     buttonDown.events.onInputOut.add(function(){resetButtons(); pressedDown=false;});
     buttonDown.anchor.setTo(0.5, 0.5);
+    buttonDown.angle = -180;
 
     buttonUp = game.add.button(sideOffset + buttonWidth / 2, game.height - bottomOffset - 2 * buttonHeight - space, 'buttonVertical', null, ctx, 0, 1, 0, 1);
     buttonUp.fixedToCamera = true;
@@ -201,24 +200,24 @@ function onJoinedMessage(data) {
     
     game.cache.addTilemap('dynamicMap', null, data.map, Phaser.Tilemap.TILED_JSON);
     map = game.add.tilemap('dynamicMap', data.map.tilewidth, data.map.tileheight);
-    map.addTilesetImage('main_tiles', 'tiles');
+    map.addTilesetImage('tiles', 'tiles');
     layer = map.createLayer('main');
     layer.resizeWorld();
-    layer = map.createLayer('over');
+    var overLayer = map.createLayer('over');
 
     myUnit = new MyTankUnit(game, data);
     game.camera.follow(myUnit.tank);
 
     //  Our bullet group
     bulletsCache = game.add.group();
-    bulletsCache.createMultiple(300, 'bullet', 0, false);
+    bulletsCache.createMultiple(300, 'atlas', 'bullet.png', false);
     bulletsCache.setAll('anchor.x', 0.5);
     bulletsCache.setAll('anchor.y', 0.5);
-    bulletsCache.setAll('scale.x', 0.5);
-    bulletsCache.setAll('scale.y', 0.5);
+
+    overLayer.bringToTop();
 
     gradesCache = game.add.group();
-    gradesCache.createMultiple(300, 'grade', 0, false);
+    gradesCache.createMultiple(300, 'atlas', 'star.png', false);
 
     if (data.map.grades) {
         for (var i=0; i<data.map.grades.length; i++) {
@@ -465,29 +464,29 @@ var TankUnit = function (game, data) {
     this.lastDirection = data.dr;
     this.lvl = data.lvl;
     
-    this.tank = this.game.add.sprite(this.x, this.y, this.getTankSpriteName(), 'tank1');
+    this.tank = this.game.add.sprite(this.x, this.y, 'atlas', this.getTankSpriteName());
     this.tank.anchor.setTo(0.5, 0.5);
     this.tank.width = 32;
     this.tank.height = 32;
     this.tank.angle = getAngleFromDirection(this.direction);
 
-    this.shadow = this.game.add.sprite(this.x, this.y, this.getTankSpriteName(), 'shadow');
+    this.shadow = this.game.add.sprite(this.x, this.y, 'atlas', 'shadow.png');
     this.shadow.anchor.setTo(0.5, 0.5);
     this.shadow.scale.setTo(0.5, 0.5);
 
     this.tank.bringToTop();
 
     this.lvlText = this.game.add.text(this.x, this.y, this.lvl, {
-        font: "65px Arial",
-        fill: "#ff0044",
+        font: "12px Arial",
+        fill: "#fff",
         align: "center"
     });
-    this.lvlText.anchor.setTo(0.5, 0.5);
+    this.lvlText.anchor.setTo(0.5, 1);
 
 }
 
 TankUnit.prototype.getTankSpriteName = function() {
-    return 'enemy';
+    return 'tank_red.png';
 };
 
 
@@ -558,7 +557,7 @@ function MyTankUnit(game, data) {
 MyTankUnit.prototype = Object.create(TankUnit.prototype);
 
 MyTankUnit.prototype.getTankSpriteName = function() {
-    return 'tank';
+    return 'tank_green.png';
 };
 
 MyTankUnit.prototype.setNewData = function(data) {
