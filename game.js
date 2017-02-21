@@ -48,9 +48,9 @@ var tankMoveSpeed = 0.1;
 function create () {
     if (!game.device.desktop){ 
         game.input.onDown.add(gofull, this);
-        
+        addMobileButtons(this);
     }
-    addMobileButtons(this);
+    
     game.world.setBounds(-1000, -1000, 2000, 2000);
 
     cursors = game.input.keyboard.createCursorKeys();
