@@ -117,24 +117,21 @@ function addMobileButtons(ctx) {
 
 
 function onMessage (data, evt) {
+    console.log(data);
     if (data.joinId) {
         onJoinedMessage(data);
     }
 
     if (data.tanks) {
-        var foundTanks = [];
-        for (var clientId in data.tanks) {
-            if (data.tanks.hasOwnProperty(clientId)) {
-                var tankPos = data.tanks[clientId];
-                if (clients[clientId]) {
-                    updateClient(clientId, tankPos);
-                } else {
-                    addNewClient(clientId, tankPos);
-                }
-                foundTanks.push(clientId);
-            }
-        }
-        removeOtherTanks(foundTanks);
+        onTanksMessage(data.tanks);
+    }
+
+    if (data.removeTank) {
+        onRemoveTankMessage(data.removeTank);
+    }
+
+    if (data.removeBullet) {
+        onRemoveBulletMessage(data.removeBullet);
     }
 
     if (data.bullets) {
@@ -159,6 +156,42 @@ function onMessage (data, evt) {
 
     if (data.removeGrade) {
         onRemoveGradeMessage(data.removeGrade);
+    }
+}
+
+function onTanksMessage(data) {
+    var foundTanks = [];
+    for (var clientId in data) {
+        if (data.hasOwnProperty(clientId)) {
+            var tankPos = data[clientId];
+            if (clients[clientId]) {
+                updateClient(clientId, tankPos);
+            } else {
+                addNewClient(clientId, tankPos);
+            }
+            foundTanks.push(clientId);
+        }
+    }
+    //removeOtherTanks(foundTanks);
+}
+
+function onRemoveTankMessage(clientId) {
+    var unit = clients[clientId];
+    if (unit) {
+        unit.destroy();
+        delete clients[clientId];
+        console.log("Removed tank: ", clientId);
+    }
+}
+
+function onRemoveBulletMessage(bulletId) {
+    for (var b = 0; b < bulletsAlive.length; b++) {
+        var bullet = bulletsAlive[b];
+        if (bullet.id == bulletId) {
+            bullet.kill();
+            bulletsAlive.splice(b, 1);
+            console.log("Removed bullet: ", bulletId);
+        }
     }
 }
 
@@ -208,6 +241,8 @@ function onJoinedMessage(data) {
     myUnit = new MyTankUnit(game, data);
     game.camera.follow(myUnit.tank);
     game.camera.deadzone = new Phaser.Rectangle(350, 300, 100, 80);
+
+    onTanksMessage(data.positions.tanks);
 
     //  Our bullet group
     bulletsCache = game.add.group();
@@ -304,7 +339,6 @@ function updateClient(clientId, data) {
 }
 
 function updateBullets(bulletsData) {
-    var shouldBeAliveBulletsId = [];
     var i, b;
     var created = 0;
     var updated = 0;
@@ -315,7 +349,6 @@ function updateBullets(bulletsData) {
         for (b = 0; b < bulletsAlive.length; b++) {
             if (bulletsAlive[b].id == bData.id) {
                 bulletsAlive[b].reset(bData.x, bData.y);
-                shouldBeAliveBulletsId.push(bulletsAlive[b].id);
                 foundAlive = true;
                 updated++;
             }
@@ -328,22 +361,10 @@ function updateBullets(bulletsData) {
                 newBullet.reset(bData.x, bData.y);
                 newBullet.angle = getAngleFromDirection(bData.dr);
                 bulletsAlive.push(newBullet);
-                shouldBeAliveBulletsId.push(newBullet.id);
                 created++;
             }
         }
-    }
-
-    //delete
-    var deleted = 0;
-    for (b = 0; b < bulletsAlive.length; b++) {
-        var aliveBullet = bulletsAlive[b];
-        if (shouldBeAliveBulletsId.indexOf(aliveBullet.id) === -1) {
-            aliveBullet.kill();
-            bulletsAlive.splice(b, 1);
-            deleted++;
-        }
-    }
+    }    
 }
 
 function getAngleFromDirection(direction) {
@@ -568,26 +589,22 @@ MyTankUnit.prototype.setNewData = function(data) {
     
     this.lvl = data.lvl;
 
-    if (data.upd) {
-        var dx = data.x - this.x;
-        var dy = data.y - this.y;
+    var dx = data.x - this.x;
+    var dy = data.y - this.y;
 
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-            this.x += Math.round(dx) / 4;
-            this.y += Math.round(dy) / 4;
-        } else {
-            this.x = data.x;
-            this.y = data.y;
-        }
-        
-        this.rawX = this.x;
-        this.rawY = this.y;
-
-        this.lastDirection = this.direction;
-        this.direction = data.dr;
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+        this.x += Math.round(dx) / 4;
+        this.y += Math.round(dy) / 4;
+    } else {
+        this.x = data.x;
+        this.y = data.y;
     }
-
     
+    this.rawX = this.x;
+    this.rawY = this.y;
+
+    this.lastDirection = this.direction;
+    this.direction = data.dr;
 
 
     this.update();
