@@ -482,14 +482,7 @@ function fire () {
 }
 
 function render () {
-    if (!WsConnection || WsConnection.readyState == WsConnection.CLOSED) {
-        var textStyle = {fill: "#f00", boundsAlignH: "center", boundsAlignV: "middle"}
-        var text = game.add.text((game.camera.x + game.camera.width) / 2, (game.camera.y + game.camera.height) / 2, "DISCONNECTED", textStyle);
-        if (game.world.centerX > 0) {
-            text.anchor.x = 0.5;
-            text.anchor.y = 0.5;
-        }
-    }
+
 }
 
 function gofull() { 
@@ -544,7 +537,7 @@ var TankUnit = function (game, data) {
     if (data.n) {
         this.nickname = data.n;
     }
-    this.nickOffsetY = 12;
+    this.nickOffsetY = 32;
     
     this.tank = this.game.add.sprite(this.x, this.y, 'atlas', this.getTankSpriteName());
     this.tank.anchor.setTo(0.5, 0.5);
