@@ -101,6 +101,9 @@
             WsConnection.onclose = function (evt) {
                 loginElement.style.display = "block";
                 document.getElementById('disconnected').style.display = "block";
+                window.setTimeout(function(){
+                    location.reload();
+                }, 3000);
             };
             WsConnection.onmessage = function (evt) {
                 var messages = evt.data.split('\n');

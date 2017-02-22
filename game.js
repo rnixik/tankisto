@@ -327,7 +327,7 @@ function destroyTank(data) {
         text.anchor.y = 0.5;
 
         window.setTimeout(function(){
-            WsDisconnect();
+            location.reload();
         }, 3000);
     }
 }
