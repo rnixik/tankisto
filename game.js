@@ -8,10 +8,7 @@ function preload () {
 
     game.load.image('tiles', '/tanks/tiles.png');
 
-    //gamepad buttons
-    game.load.spritesheet('buttonVertical', '/tanks/buttons-big/button-vertical.png',64,64);
-    game.load.spritesheet('buttonHorizontal', '/tanks/buttons-big/button-horizontal.png',96,64);
-    game.load.spritesheet('buttonFire', '/tanks/buttons-big/button-round-a.png',96,96);
+    game.load.atlas('controls', '/tanks/controls.png', '/tanks/controls.json');
 
     game.load.image('leaderboard', '/tanks/leaderboard.png');
     
@@ -41,11 +38,12 @@ var clients = {};
 
 var spaceKey;
 var cursors;
-var buttonFire, buttonLeft, buttonRight, buttonDown, buttonUp;
+var buttonFire, buttonLeft, buttonRight, buttonDown, buttonUp, buttonFs;
 var pressedLeft = false, 
 pressedRight = false, 
 pressedUp = false, 
 pressedDown = false;
+var keyboard;
 
 var moveStartedAt = 0;
 var lastMoveTime = 0;
@@ -59,6 +57,7 @@ function create () {
         game.input.onDown.add(gofull, this);
         addMobileButtons(this);
     }
+    
     
     game.world.setBounds(-1000, -1000, 2000, 2000);
 
@@ -92,15 +91,15 @@ function createLeaderBoard() {
 }
 
 function addMobileButtons(ctx) {
-    var bottomOffset = 60;
-    var sideOffset = 74;
-    var buttonWidth = 96;
-    var buttonHeight = 64;
-    var space = 10;
-    buttonFire = game.add.button(game.width - sideOffset, game.height - bottomOffset - buttonHeight/2, 'buttonFire', null, ctx, 0, 1, 0, 1);
+    var posLeftX = 100;
+    var posLeftY = game.height - 100;
+    var alpha = 0.8;
+
+    buttonFire = game.add.button(game.width - posLeftX, posLeftY, 'controls', null, ctx, 'fire2', 'fire1', 'fire2', 'fire1');
     buttonFire.fixedToCamera = true;
     buttonFire.events.onInputDown.add(fire, this);
     buttonFire.anchor.setTo(0.5, 0.5);
+    buttonFire.alpha = alpha;
 
     function resetButtons() {
         pressedLeft = false;
@@ -109,39 +108,52 @@ function addMobileButtons(ctx) {
         pressedDown = false;
     }
 
-    buttonLeft = game.add.button(sideOffset - space/2, game.height - bottomOffset - buttonHeight, 'buttonHorizontal', null, ctx, 0, 1, 0, 1);
+    buttonLeft = game.add.button(posLeftX, posLeftY, 'controls', null, ctx, 'left2', 'left1', 'left2', 'left1');
     buttonLeft.fixedToCamera = true;
     buttonLeft.events.onInputDown.add(function(){resetButtons(); pressedLeft=true;});
     buttonLeft.events.onInputUp.add(function(){resetButtons(); pressedLeft=false;});
     buttonLeft.events.onInputOver.add(function(){resetButtons(); pressedLeft=true;});
     buttonLeft.events.onInputOut.add(function(){resetButtons(); pressedLeft=false;});
-    buttonLeft.anchor.setTo(0.5, 0.5);
-    buttonLeft.angle = -180;
+    buttonLeft.anchor.setTo(1, 0.5);
+    buttonLeft.scale.setTo(1.2, 1.2);
+    buttonLeft.alpha = alpha;
 
-    buttonRight = game.add.button(sideOffset + buttonWidth + space/2, game.height - bottomOffset - buttonHeight, 'buttonHorizontal', null, ctx, 0, 1, 0, 1);
+    buttonRight = game.add.button(posLeftX, posLeftY, 'controls', null, ctx, 'right2', 'right1', 'right2', 'right1');
     buttonRight.fixedToCamera = true;
     buttonRight.events.onInputDown.add(function(){resetButtons(); pressedRight=true;});
     buttonRight.events.onInputUp.add(function(){resetButtons(); pressedRight=false;});
     buttonRight.events.onInputOver.add(function(){resetButtons(); pressedRight=true;});
     buttonRight.events.onInputOut.add(function(){resetButtons(); pressedRight=false;});
-    buttonRight.anchor.setTo(0.5, 0.5);
+    buttonRight.anchor.setTo(0, 0.5);
+    buttonRight.scale.setTo(1.2, 1.2);
+    buttonRight.alpha = alpha;
 
-    buttonDown = game.add.button(sideOffset + buttonWidth / 2, game.height - bottomOffset + space, 'buttonVertical', null, ctx, 0, 1, 0, 1);
+    buttonDown = game.add.button(posLeftX, posLeftY, 'controls', null, ctx, 'down2', 'down1', 'down2', 'down1');
     buttonDown.fixedToCamera = true;
     buttonDown.events.onInputDown.add(function(){resetButtons(); pressedDown=true;});
     buttonDown.events.onInputUp.add(function(){resetButtons(); pressedDown=false;});
     buttonDown.events.onInputOver.add(function(){resetButtons(); pressedDown=true;});
     buttonDown.events.onInputOut.add(function(){resetButtons(); pressedDown=false;});
-    buttonDown.anchor.setTo(0.5, 0.5);
-    buttonDown.angle = -180;
+    buttonDown.anchor.setTo(0.5, 0);
+    buttonDown.scale.setTo(1.2, 1.2);
+    buttonDown.alpha = alpha;
 
-    buttonUp = game.add.button(sideOffset + buttonWidth / 2, game.height - bottomOffset - 2 * buttonHeight - space, 'buttonVertical', null, ctx, 0, 1, 0, 1);
+    buttonUp = game.add.button(posLeftX, posLeftY, 'controls', null, ctx, 'up2', 'up1', 'up2', 'up1');
     buttonUp.fixedToCamera = true;
     buttonUp.events.onInputDown.add(function(){resetButtons(); pressedUp=true;});
     buttonUp.events.onInputUp.add(function(){resetButtons(); pressedUp=false;});
     buttonUp.events.onInputOver.add(function(){resetButtons(); pressedUp=true;});
     buttonUp.events.onInputOut.add(function(){resetButtons(); pressedUp=false;});
-    buttonUp.anchor.setTo(0.5, 0.5);
+    buttonUp.anchor.setTo(0.5, 1);
+    buttonUp.scale.setTo(1.2, 1.2);
+    buttonUp.alpha = alpha;
+
+
+    buttonFs = game.add.button(posLeftX, 60, 'controls', null, ctx, 'fullscreen2', 'fullscreen1', 'fullscreen2', 'fullscreen1');
+    buttonFs.fixedToCamera = true;
+    buttonFs.events.onInputDown.add(gofull, this);
+    buttonFs.anchor.setTo(0.5, 0.5);
+    buttonFs.alpha = 0.5;
 }
 
 
@@ -306,6 +318,7 @@ function onJoinedMessage(data) {
         buttonUp.bringToTop();
         buttonRight.bringToTop();
         buttonDown.bringToTop();
+        buttonFs.bringToTop();
     }
     
 }
@@ -486,7 +499,11 @@ function render () {
 }
 
 function gofull() { 
-    game.scale.startFullScreen(false);
+    if (game.scale.isFullScreen) {
+        game.scale.stopFullScreen();
+    } else {
+        game.scale.startFullScreen(false);
+    }
 }
 
 function updateLeaderBoard() {
