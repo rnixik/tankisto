@@ -206,7 +206,7 @@ function onRemoveTankMessage(clientId) {
     if (unit) {
         unit.destroy();
         delete clients[clientId];
-        console.log("Removed tank: ", clientId);
+        //console.log("Removed tank: ", clientId);
     }
 }
 
@@ -216,7 +216,7 @@ function onRemoveBulletMessage(bulletId) {
         if (bullet.id == bulletId) {
             bullet.kill();
             bulletsAlive.splice(b, 1);
-            console.log("Removed bullet: ", bulletId);
+            //console.log("Removed bullet: ", bulletId);
         }
     }
 }
@@ -255,7 +255,7 @@ function onLvlsMessage(data) {
 
 function onJoinedMessage(data) {
     myId = data.joinId;
-    console.log("My id", myId);
+    //console.log("My id", myId);
     
     game.cache.addTilemap('dynamicMap', null, data.map, Phaser.Tilemap.TILED_JSON);
     map = game.add.tilemap('dynamicMap', data.map.tilewidth, data.map.tileheight);
@@ -311,7 +311,7 @@ function onJoinedMessage(data) {
 }
 
 function destroyTank(data) {
-    console.log("destroyTank", data);
+    //console.log("destroyTank", data);
     var id = data.id;
 
     var otherTank = clients[id];
@@ -342,7 +342,7 @@ function addNewClient(clientId, data) {
     }
     var unit = new TankUnit(game, data);
     clients[clientId] = unit;
-    console.log('added client', clientId, data);
+    //console.log('added client', clientId, data);
 }
 
 function updateClient(clientId, data) {
