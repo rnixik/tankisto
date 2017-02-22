@@ -7,41 +7,14 @@
         <script src="/phaser/v2/build/phaser.min.js"></script>
         
         <script>
-        var conn;
-        var onIncomingMessage = function(){};
-        var onDisconnect = function(){};
-var wsConnect = function () {
-    
-
-    if (window["WebSocket"]) {
-        conn = new WebSocket("ws://" + location.host + ":5555");
-        conn.onclose = function (evt) {
-            console.log('closed');
-        };
-        conn.onmessage = function (evt) {
-            var messages = evt.data.split('\n');
-            for (var i = 0; i < messages.length; i++) {
-                var json;
-                try {
-                    json = JSON.parse(messages[i]);
-                    
-                } catch (ex) {
-                    console.warn("Json parse error", evt.data, ex);
+            var WsConnection;
+            var onIncomingMessage = function(){};
+            var WsDisconnect = function(){
+                if (WsConnection) {
+                    WsConnection.close(1000, "Deliberate disconnection");
                 }
-                if (json) {
-                    onIncomingMessage(json, evt);
-                }
-            }
-            
-        };
-    } else {
-        var item = document.createElement("div");
-        item.innerHTML = "<b>Your browser does not support WebSockets.</b>";
-        alert("WebSocket not found");
-    }
-};
+            };
         </script>
-
         <script src="/game.js"></script>
         <style>
             html, body {
@@ -52,5 +25,99 @@ var wsConnect = function () {
 
     </head>
     <body>
+        <div id="login" style="position: fixed; left: 0px; top: 0px; width: 1920px; height: 100%; z-index: 10; background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAAsSAAALEgHS3X78AAAATklEQVQ4jWNcURfyn4ECwMLDykiShi+//zMg62GixHaqGMDy5TfpQYCsB2cYoPsVFxjkYUBM+BCdDnCFySAPA3SATS1KGBAb98hg4MMAABWXIINBN0J5AAAAAElFTkSuQmCC');">
+
+            <h1 style="text-align: center; font-size: 44px; font-family: Arial,Helvetica,sans-serif; font-weight: bold; margin-top: 64px; letter-spacing: 16px;">TANKISTO</h1>
+  
+            <div id="nickh" style="margin-left: auto; margin-right: auto; width: 160px; height: 64px; cursor: pointer;position: relative; background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAAsSAAALEgHS3X78AAAAV0lEQVQ4jWPsPWL6n4ECwESJZtob8P37dww+uhheAzg5OQm6gAWXrdg0YxOjOAwwXECMs6nqAuoZgB49xAJ4GODyO7LBNIkFsgxAdhVGNKIDQgmKYi8AAENfF8hPNw4iAAAAAElFTkSuQmCC')">
+                <input id="nick" style="width:128px; height: 32px; position: relative; top: 16px; left: 16px; border: none; margin: 0; padding: 6px; box-sizing: border-box; text-align: center;" placeholder="Nickname" maxlength="12">
+            </div>
+
+            <div id="play" style="margin-left: auto; margin-right: auto; text-align: center; width: 160px; height: 64px; cursor: pointer;position: relative; background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAAsSAAALEgHS3X78AAAAvElEQVQ4jcWTPQqDQBCF32jAwi3SpBKCtVU8SDxSxCt5ETtrCVilSaGFRZgUYWRXl13FIq/bhe/ND2+ImXFEwSEawGn5kZeFs6Wmqkl/k4wgYJKlzop92xlGxMzIy4J9oM2oqWpajTAOIz7DBAAIVbQCYxUbb7o97pxk6QyGKnIa6EZ925lLFMAFLhVI2yKp7pMwqxxsqa4X2RUk2252Gdi6m3MAAOfrZZPR+/kC8AsT6cfki7FIjzP9/Rq/4nNR8LSJYI4AAAAASUVORK5CYII=')">
+                <div style="width:128px; height: 32px; position: relative; top: 16px; left: 16px; font-family: Arial,Helvetica,sans-serif; font-size: 28px; font-weight: bold; color: #164c22; background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAACXBIWXMAAAsSAAALEgHS3X78AAAATklEQVQ4jWNcURfyn4ECwMLDykiShi+//zMg62GixHaqGMDy5TfpQYCsB2cYoPsVFxjkYUBM+BCdDnCFySAPA3SATS1KGBAb98hg4MMAABWXIINBN0J5AAAAAElFTkSuQmCC');">Play</div>
+            </div>
+
+            <div id="ws-not-found" style="display: none; color: #700; text-align: center; font-size: 18px; font-weight: bold;">Sorry, you can't play because you device does not support WebSockets</div>
+        </div>
+
+<script>
+    
+    var loginElement = document.getElementById('login');
+
+    (function(){
+
+        function updatedLoginWidth() {
+            
+            var width = window.innerWidth;
+            loginElement.style.width = width + 'px';
+        }
+        window.onresize = function(event) {
+            updatedLoginWidth();
+        };
+        updatedLoginWidth();
+
+
+        var playBtn = document.getElementById('play');
+
+        playBtn.addEventListener('click', function (event) {
+            var nickname = document.getElementById('nick').value;
+
+            var date = new Date;
+            date.setDate(date.getDate() + 180);
+            document.cookie = "nickname=" + nickname + "; path=/; expires=" + date.toUTCString();
+
+            wsConnect(nickname);
+        });
+
+        function getCookie(name) {
+          var matches = document.cookie.match(new RegExp(
+            "(?:^|; )" + name.replace(/([\.$?*|{}\(\)\[\]\\\/\+^])/g, '\\$1') + "=([^;]*)"
+          ));
+          return matches ? decodeURIComponent(matches[1]) : undefined;
+        }
+
+        var cookieNickname = getCookie("nickname");
+        if (cookieNickname) {
+            document.getElementById('nick').value = cookieNickname;
+        }
+
+        if (!window["WebSocket"]) {
+            document.getElementById('ws-not-found').style.display = "block";
+            document.getElementById('nickh').style.display = "none";
+            document.getElementById('play').style.display = "none";
+        }
+
+
+        function wsConnect(nickname) {
+            WsConnection = new WebSocket("ws://" + location.host + ":5555");
+            WsConnection.onopen = function () {
+                loginElement.style.display = "none";
+                WsConnection.send(JSON.stringify({cmd: 'join', nickname: nickname}));
+            }
+            WsConnection.onclose = function (evt) {
+                loginElement.style.display = "block";
+            };
+            WsConnection.onmessage = function (evt) {
+                var messages = evt.data.split('\n');
+                for (var i = 0; i < messages.length; i++) {
+                    var json;
+                    try {
+                        json = JSON.parse(messages[i]);
+                        
+                    } catch (ex) {
+                        console.warn("Json parse error", evt.data, ex);
+                    }
+                    if (json) {
+                        onIncomingMessage(json, evt);
+                    }
+                }
+                
+            };
+        };
+        
+
+    })();
+</script>
+
     </body>
 </html>

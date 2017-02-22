@@ -1,5 +1,6 @@
 var game = new Phaser.Game(800, 640, Phaser.AUTO, 'phaser-example', { preload: preload, create: create, update: update, render: render });
 
+
 function preload () {
 
     game.load.atlas('atlas', '/tanks/tanks.png', '/tanks/tanks.json?v=2');
@@ -49,7 +50,6 @@ var lastMoveTime = 0;
 var realMoveStoppedAt = 0;
 var tankMoveSpeed = 0.1;
 
-
 function create () {
     if (!game.device.desktop){ 
         game.input.onDown.add(gofull, this);
@@ -60,11 +60,10 @@ function create () {
 
     cursors = game.input.keyboard.createCursorKeys();
     spaceKey = game.input.keyboard.addKey(Phaser.Keyboard.SPACEBAR);
-    game.input.keyboard.addKeyCapture([ Phaser.Keyboard.SPACEBAR ]);
+    //game.input.keyboard.addKeyCapture([ Phaser.Keyboard.SPACEBAR ]);
     spaceKey.onDown.add(fire, this);
 
     onIncomingMessage = onMessage;
-    wsConnect();
 }
 
 function addMobileButtons(ctx) {
@@ -164,7 +163,6 @@ function onMessage (data, evt) {
 }
 
 function onTanksMessage(data) {
-    var foundTanks = [];
     for (var clientId in data) {
         if (data.hasOwnProperty(clientId)) {
             var tankPos = data[clientId];
@@ -173,10 +171,8 @@ function onTanksMessage(data) {
             } else {
                 addNewClient(clientId, tankPos);
             }
-            foundTanks.push(clientId);
         }
     }
-    //removeOtherTanks(foundTanks);
 }
 
 function onRemoveTankMessage(clientId) {
@@ -298,9 +294,12 @@ function destroyTank(data) {
     if (id == myId) {
         myUnit.destroy();
         var text = game.add.text((game.camera.x + game.camera.width) / 2, (game.camera.y + game.camera.height) / 2, "GAME OVER");
-        text.fixedToCamera = true;
         text.anchor.x = 0.5;
         text.anchor.y = 0.5;
+
+        window.setTimeout(function(){
+            WsDisconnect();
+        }, 3000);
     }
 }
 
@@ -448,8 +447,8 @@ function update () {
     }
     var message = {cmd: cmd, dr: myUnit.direction};
     var json = JSON.stringify(message);
-    if (conn.readyState == conn.OPEN) {
-        conn.send(json);
+    if (WsConnection && WsConnection.readyState == WsConnection.OPEN) {
+        WsConnection.send(json);
     }
 }
 
@@ -463,13 +462,13 @@ function bulletHitPlayer (tank, bullet) {
 function fire () {
     var message = {cmd: 'f'};
     var json = JSON.stringify(message);
-    if (conn.readyState == conn.OPEN) {
-        conn.send(json);
+    if (WsConnection && WsConnection.readyState == WsConnection.OPEN) {
+        WsConnection.send(json);
     }
 }
 
 function render () {
-    if (!conn || conn.readyState == conn.CLOSED) {
+    if (!WsConnection || WsConnection.readyState == WsConnection.CLOSED) {
         var textStyle = {fill: "#f00", boundsAlignH: "center", boundsAlignV: "middle"}
         var text = game.add.text((game.camera.x + game.camera.width) / 2, (game.camera.y + game.camera.height) / 2, "DISCONNECTED", textStyle);
         if (game.world.centerX > 0) {
@@ -493,6 +492,11 @@ var TankUnit = function (game, data) {
     this.direction = data.dr;
     this.lastDirection = data.dr;
     this.lvl = data.lvl;
+    this.nickname = "";
+    if (data.n) {
+        this.nickname = data.n;
+    }
+    this.nickOffsetY = 12;
     
     this.tank = this.game.add.sprite(this.x, this.y, 'atlas', this.getTankSpriteName());
     this.tank.anchor.setTo(0.5, 0.5);
@@ -512,6 +516,13 @@ var TankUnit = function (game, data) {
         align: "center"
     });
     this.lvlText.anchor.setTo(0.5, 1);
+
+    this.nickText = this.game.add.text(this.x, this.y + this.nickOffsetY, this.nickname, {
+        font: "12px Arial",
+        fill: "#fff",
+        align: "center"
+    });
+    this.nickText.anchor.setTo(0.5, 1);
 }
 
 TankUnit.prototype.getTankSpriteName = function() {
@@ -527,6 +538,9 @@ TankUnit.prototype.setNewData = function(data) {
     this.lastDirection = this.direction;
     this.direction = data.dr;
     this.lvl = data.lvl;
+    if (data.n) {
+        this.nickname = data.n;
+    }
 
     this.update();
 };
@@ -540,6 +554,10 @@ TankUnit.prototype.update = function() {
     this.lvlText.x = this.x;
     this.lvlText.y = this.y;
     this.lvlText.setText(this.lvl);
+
+    this.nickText.x = this.x;
+    this.nickText.y = this.y + this.nickOffsetY;
+    this.nickText.setText(this.nickname);
 };
 
 TankUnit.prototype.updateLvl = function(lvl) {
@@ -551,12 +569,16 @@ TankUnit.prototype.hide = function() {
     this.tank.visible = false;
     this.shadow.visible = false;
     this.lvlText.visible = false;
+    this.nickText.visible = false;
 };
 
 TankUnit.prototype.destroy = function() {
     this.tank.destroy();
     this.shadow.destroy();
     this.lvlText.destroy();
+    if (this.nickText) {
+        this.nickText.destroy();
+    }
 };
 
 TankUnit.prototype.move = function (moveStep) {
@@ -609,6 +631,10 @@ MyTankUnit.prototype.setNewData = function(data) {
 
     this.lastDirection = this.direction;
     this.direction = data.dr;
+
+    if (data.n) {
+        this.nickname = data.n;
+    }
 
 
     this.update();
