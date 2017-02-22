@@ -54,7 +54,6 @@ var leaderboardTexts = [];
 
 function create () {
     if (!game.device.desktop){ 
-        game.input.onDown.add(gofull, this);
         addMobileButtons(this);
     }
     
