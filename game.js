@@ -12,6 +12,8 @@ function preload () {
     game.load.spritesheet('buttonVertical', '/tanks/buttons-big/button-vertical.png',64,64);
     game.load.spritesheet('buttonHorizontal', '/tanks/buttons-big/button-horizontal.png',96,64);
     game.load.spritesheet('buttonFire', '/tanks/buttons-big/button-round-a.png',96,96);
+
+    game.load.image('leaderboard', '/tanks/leaderboard.png');
     
     // fullscreen setup
     game.scale.scaleMode = Phaser.ScaleManager.SHOW_ALL;
@@ -50,6 +52,8 @@ var lastMoveTime = 0;
 var realMoveStoppedAt = 0;
 var tankMoveSpeed = 0.1;
 
+var leaderboardTexts = [];
+
 function create () {
     if (!game.device.desktop){ 
         game.input.onDown.add(gofull, this);
@@ -64,6 +68,27 @@ function create () {
     spaceKey.onDown.add(fire, this);
 
     onIncomingMessage = onMessage;
+}
+
+function createLeaderBoard() {
+    var bg = game.add.sprite(game.camera.width - 140, 10, 'leaderboard');
+    bg.fixedToCamera = true;
+    var style = {
+        font: "12px Arial",
+        fill: "#fff"
+    };
+
+
+    var x = game.camera.width - 125;
+    var y = 30;
+    var yo = 20;
+
+    for (i=0; i < 8; i++) {
+        var text = game.add.text(x, y + i * yo, "", style);
+        text.alpha = 0.8;
+        text.fixedToCamera = true;
+        leaderboardTexts.push(text);
+    }
 }
 
 function addMobileButtons(ctx) {
@@ -173,6 +198,7 @@ function onTanksMessage(data) {
             }
         }
     }
+    updateLeaderBoard();
 }
 
 function onRemoveTankMessage(clientId) {
@@ -224,7 +250,7 @@ function onLvlsMessage(data) {
             unit.updateLvl(info.lvl);
         }
     }
-    
+    updateLeaderBoard();
 }
 
 function onJoinedMessage(data) {
@@ -271,6 +297,9 @@ function onJoinedMessage(data) {
         explosionAnimation.animations.add('kaboom');
     }
 
+    createLeaderBoard();
+    updateLeaderBoard();
+
     if (buttonFire) {
         buttonFire.bringToTop();
         buttonLeft.bringToTop();
@@ -305,21 +334,6 @@ function destroyTank(data) {
 
 function updateTile(data) {
     map.putTile(data.gid, data.x, data.y)
-}
-
-function removeOtherTanks(foundTanks) {
-    var removed=0;
-    for (var clientId in clients) {
-        if (clients.hasOwnProperty(clientId) && foundTanks.indexOf(clientId) < 0) {
-            var unit = clients[clientId];
-            unit.destroy();
-            delete clients[clientId];
-            removed++;
-        }
-    }
-    if (removed) {
-        console.log("Removed tanks: ", removed);
-    }
 }
 
 function addNewClient(clientId, data) {
@@ -480,6 +494,40 @@ function render () {
 
 function gofull() { 
     game.scale.startFullScreen(false);
+}
+
+function updateLeaderBoard() {
+    var leaderBoard = [];
+    for (var clientId in clients) {
+        if (clients.hasOwnProperty(clientId)) {
+            var unit = clients[clientId];
+            var player = {id: clientId, nick: unit.nickname, lvl: unit.lvl};
+            leaderBoard.push(player);
+        }
+    }
+
+    leaderBoard.sort(function(a, b) {
+        if (a.lvl < b.lvl) {
+            return 1;
+        }
+           
+        if (a.lvl > b.lvl) {
+          return -1;
+        }
+            
+        return 0;
+    });
+
+    for (var i = 0; i < leaderboardTexts.length; i++) {
+        var text = "";
+        if (i < leaderBoard.length) {
+            var player = leaderBoard[i];
+            text = (i+1) + ". " + player.nick + ": " + player.lvl;
+        }
+        leaderboardTexts[i].setText(text);
+    }
+
+    return leaderBoard;
 }
 
 var TankUnit = function (game, data) {

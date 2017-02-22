@@ -38,6 +38,8 @@
             </div>
 
             <div id="ws-not-found" style="display: none; color: #700; text-align: center; font-size: 18px; font-weight: bold;">Sorry, you can't play because you device does not support WebSockets</div>
+
+            <div id="disconnected" style="display: none; color: #FFDF00; text-align: center; font-size: 18px; font-weight: bold;">Disconnected</div>
         </div>
 
 <script>
@@ -92,10 +94,12 @@
             WsConnection = new WebSocket("ws://" + location.host + ":5555");
             WsConnection.onopen = function () {
                 loginElement.style.display = "none";
+                document.getElementById('disconnected').style.display = "none";
                 WsConnection.send(JSON.stringify({cmd: 'join', nickname: nickname}));
             }
             WsConnection.onclose = function (evt) {
                 loginElement.style.display = "block";
+                document.getElementById('disconnected').style.display = "block";
             };
             WsConnection.onmessage = function (evt) {
                 var messages = evt.data.split('\n');
