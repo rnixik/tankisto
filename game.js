@@ -71,7 +71,7 @@ function create () {
 }
 
 function createLeaderBoard() {
-    var bg = game.add.sprite(game.camera.width - 140, 10, 'leaderboard');
+    var bg = game.add.sprite(game.camera.width - 145, 5, 'leaderboard');
     bg.fixedToCamera = true;
     var style = {
         font: "12px Arial",
@@ -80,7 +80,7 @@ function createLeaderBoard() {
 
 
     var x = game.camera.width - 125;
-    var y = 30;
+    var y = 25;
     var yo = 20;
 
     for (i=0; i < 8; i++) {
