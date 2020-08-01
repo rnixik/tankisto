@@ -3,13 +3,12 @@ version: '3.5'
 services:
   tankisto:
     image: nginx
-
     container_name: tankisto
-
     networks:
       - nginx-proxy
     restart: always
-
+    volumes:
+    - ./:/usr/share/nginx/html:ro
     environment:
       VIRTUAL_HOST: "tankisto.getid.org"
       LETSENCRYPT_HOST: "tankisto.getid.org"
