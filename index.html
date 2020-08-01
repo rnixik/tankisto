@@ -94,7 +94,7 @@
 
 
         function wsConnect(nickname) {
-            WsConnection = new WebSocket("ws://" + location.host + ":5555");
+            WsConnection = new WebSocket("wss://tankisto-server.getid.org");
             WsConnection.onopen = function () {
                 loginElement.style.display = "none";
                 document.getElementById('disconnected').style.display = "none";

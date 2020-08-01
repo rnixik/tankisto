@@ -1,0 +1,19 @@
+version: '3.5'
+
+services:
+  tankisto:
+    image: nginx
+
+    container_name: tankisto
+
+    networks:
+      - nginx-proxy
+    restart: always
+
+    environment:
+      VIRTUAL_HOST: "tankisto.getid.org"
+      LETSENCRYPT_HOST: "tankisto.getid.org"
+
+networks:
+  nginx-proxy:
+    external: true
