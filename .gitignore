@@ -15,3 +15,5 @@ dist/
 out/
 
 !/phaser/.gitignore
+
+docker-compose.yml

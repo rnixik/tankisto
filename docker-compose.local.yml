@@ -1,0 +1,10 @@
+version: '3.5'
+
+services:
+  tankisto:
+    image: nginx
+    volumes:
+    - ./:/usr/share/nginx/html:ro
+    ports:
+      - "8010:80"
+
